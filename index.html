@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Лилия для Амины</title>
+<meta name="claude:search" content="Анимированная 3D синяя лилия из букв, которая распускается и по нажатию превращается в сердечко. Можно вписать своё слово. Тёмно-синий фон, ASCII-арт.">
+<style>
+:root{--bg:#070b1c;--ink:#d6e2ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:manipulation;cursor:pointer}
+input{position:fixed;left:50%;transform:translateX(-50%);bottom:0;margin-bottom:calc(20px + env(safe-area-inset-bottom,0px));width:min(70%,280px);text-align:center;background:transparent;border:0;border-bottom:1px solid #4664c8;color:var(--ink);font:inherit;padding:8px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Лилия для Амины. Нажмите, чтобы сменить на сердечко"></canvas>
+<input id="w" value="я люблю тебя Амина " maxlength="30" aria-label="Ваше слово">
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),inp=document.getElementById('w');
+const CW=5,CH=7,TAU=Math.PI*2;
+let W,H,cols,rows,zb,sh,co,heart=false,start=performance.now();
+function size(){
+  const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);
+  cols=Math.ceil(W/CW);rows=Math.ceil(H/CH);
+  zb=new Float32Array(cols*rows);sh=new Float32Array(cols*rows);co=new Uint8Array(cols*rows);
+}
+addEventListener('resize',size);size();
+c.onclick=()=>{heart=!heart;start=performance.now()};
+
+function put(x,y,z,light,yaw,pitch,col=0){
+  const X=x*Math.cos(yaw)-z*Math.sin(yaw),Z=x*Math.sin(yaw)+z*Math.cos(yaw);
+  const Y=y*Math.cos(pitch)-Z*Math.sin(pitch),D=-(y*Math.sin(pitch)+Z*Math.cos(pitch));
+  const s=Math.min(W,H*.8)*.4*(1+D*.08);
+  const i=(W/2+X*s)/CW|0,j=(H*.43-Y*s)/CH|0;
+  if(i<0||j<0||i>=cols||j>=rows)return;
+  const k=j*cols+i;
+  if(D>zb[k]){zb[k]=D;sh[k]=light;co[k]=col}
+}
+function lily(b,t){
+  const yaw=Math.sin(t*.7)*.9+t*.15,pitch=-.85+.12*Math.sin(t*1.1);
+  const dot=(x,y,z,l,c)=>put(x,y,z,l,yaw,pitch,c);
+  for(let p=0;p<6;p++){
+    const inner=p%2,base=p*Math.PI/3,cs=Math.cos(base),sn=Math.sin(base);
+    const len=inner?1.22:1.32,wid=inner?.34:.25;
+    let r=.05,h=inner?.02:-.03;
+    for(let u=0;u<=1;u+=.012){
+      const a=.2+b*(.55+1.35*u*u)+.07*Math.sin(t*2+p)*u;
+      r+=Math.sin(a)*len*.012;h+=Math.cos(a)*len*.012;
+      const w=wid*Math.pow(Math.sin(Math.PI*Math.pow(u,.8)*.97+.06),.9);
+      for(let v=-1;v<=1;v+=.035){
+        const side=v*w,y=h+v*v*w*.45+.02*Math.sin(u*22)*v*v*v*v;
+        let l=.34+.22*u+.12*Math.cos(a+.5)+v*.13*(inner?1:-1)+.05*Math.cos(v*16);
+        if(Math.abs(v)>.86)l+=.2;
+        if(Math.abs(v)<.07)l=u<.6?.82-u*.4:.25;
+        if(u<.22)l+=(.22-u)*2.2;
+        if(u>.18&&u<.55&&Math.abs(v)<.55&&Math.sin(u*91+p)*Math.sin(v*37)>.72)l=.08;
+        dot(r*cs-side*sn,y,r*sn+side*cs,l,0);
+      }
+    }
+  }
+  for(let m=0;m<7;m++){
+    const an=m*.9+.4,reach=m==6?.08:.42,top=m==6?.95:.72;
+    let x,y,z;
+    for(let u=0;u<=1;u+=.015){
+      x=Math.cos(an)*reach*u*u*b+.02*Math.sin(t*3+m)*u;z=Math.sin(an)*reach*u*u*b;y=top*u;
+      dot(x,y,z,.55+.2*u,2);
+    }
+    for(let q=-.07;q<=.07;q+=.01)for(let e=-.025;e<=.025;e+=.012)
+      dot(x-Math.sin(an)*q,y+e,z+Math.cos(an)*q,m==6?.8:.55+e*8,m==6?2:1);
+  }
+  for(let u=0;u<=1;u+=.006)for(let v=0;v<6.28;v+=.5){
+    const bend=.18*u*u;
+    dot(bend+.045*Math.cos(v),-u*2.1,.045*Math.sin(v),.3+.25*Math.cos(v),2);
+  }
+  for(const d of[-1,1])for(let u=0;u<=1;u+=.012)for(let v=-1;v<=1;v+=.12){
+    const w=.14*Math.sin(Math.PI*u)*v;
+    dot(d*u*.85+.1,-1.75+u*.9-u*u*.35+Math.abs(w)*.4,w+d*u*.2,Math.abs(v)<.12?.6:.28+.15*v,2);
+  }
+}
+function heartShape(b,t){
+  const beat=(.25+.75*b)*(1+.05*Math.max(0,Math.sin(t*5))**4);
+  for(let a=0;a<TAU;a+=.025){
+    const x=Math.sin(a)**3,y=(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/16;
+    for(let f=0;f<=1.57;f+=.04){
+      const s=Math.sin(f),z=Math.cos(f)*.45;
+      for(const side of[1,-1])
+        put(x*s*beat,(y*s+.1*(1-s))*beat,z*side*beat,.2+.75*Math.cos(f)**2*(.6+.4*y),Math.sin(t*.8)*.7,0);
+    }
+  }
+}
+function frame(now){
+  const t=now/1000,q=Math.min(1,(now-start)/3500),b=1-(1-q)**3;
+  zb.fill(-99);sh.fill(0);
+  heart?heartShape(b,t):lily(b,t);
+  g.fillStyle='#070b1c';g.fillRect(0,0,W,H);
+  g.font='bold 8px monospace';g.textBaseline='top';
+  const word=[...(inp.value||'я люблю тебя Амина ')];
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    const l=sh[j*cols+i];if(!l)continue;
+    const v=Math.max(0,Math.min(1,l)),k=co[j*cols+i];
+    g.fillStyle=heart?`hsl(${345+v*6} 70% ${18+v*65}%)`:k==1?`hsl(36 95% ${35+v*40}%)`:k==2?`hsl(115 42% ${14+v*52}%)`:`hsl(${232-v*24} 90% ${13+v*75}%)`;
+    g.fillText(word[(i+j*3)%word.length],i*CW,j*CH);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
